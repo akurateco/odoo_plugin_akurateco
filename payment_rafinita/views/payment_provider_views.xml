@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="payment_provider_form_rafinita" model="ir.ui.view">
+        <field name="name">Akurateco Provider Form</field>
+        <field name="model">payment.provider</field>
+        <field name="inherit_id" ref="payment.payment_provider_form"/>
+        <field name="arch" type="xml">
+            <group name="provider_credentials" position="inside">
+                <group invisible="code != 'rafinita'" name="rafinita_credentials">
+                    <field name="rafinita_checkout_url"
+                           string="Checkout URL"
+                           required="code == 'rafinita' and state != 'disabled'"/>
+                    <field name="rafinita_merchant_key"
+                           string="Merchant Key"
+                           required="code == 'rafinita' and state == 'enabled'"/>
+                    <field name="rafinita_test_merchant_key"
+                           string="Test Merchant Key"
+                           required="code == 'rafinita' and state == 'test'"/>
+                    <field name="rafinita_password"
+                           string="Password"
+                           password="True"
+                           required="code == 'rafinita' and state != 'disabled'"/>
+                    <field name="rafinita_hash_algorithm"
+                           string="Hash Algorithm"
+                           required="code == 'rafinita' and state != 'disabled'"/>
+                    <field name="rafinita_callback_url" string="Callback URL" readonly="1"/>
+                </group>
+            </group>
+            <!-- The data statement the Odoo Apps Store asks for. -->
+            <group name="provider_credentials" position="after">
+                <div name="rafinita_data_notice"
+                     class="alert alert-info"
+                     role="alert"
+                     invisible="code != 'rafinita'">
+                    This provider needs an Akurateco merchant account. For each payment Odoo sends
+                    Akurateco your merchant key, the payment reference, amount, currency and
+                    description, the return and callback addresses of this database and a hash
+                    signed with your password; no customer name, email, address or phone.
+                    Customers enter their card details on the Akurateco hosted checkout, never in
+                    Odoo. Customers cannot start a payment while the provider is disabled, and
+                    Odoo contacts Akurateco only about payments made through it. Customers see the
+                    provider's name ("Secured by" on the payment form, receipts, error messages):
+                    if you rename it, set the name in every language of your portal.
+                    <a href="https://akurateco.com/privacy-statement" target="_blank">Akurateco
+                    privacy statement</a>
+                </div>
+            </group>
+        </field>
+    </record>
+
+</odoo>
