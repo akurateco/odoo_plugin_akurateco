@@ -1,38 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <record id="payment_provider_form_rafinita" model="ir.ui.view">
+    <record id="payment_provider_form_akurateco" model="ir.ui.view">
         <field name="name">Akurateco Provider Form</field>
         <field name="model">payment.provider</field>
         <field name="inherit_id" ref="payment.payment_provider_form"/>
         <field name="arch" type="xml">
             <group name="provider_credentials" position="inside">
-                <group invisible="code != 'rafinita'" name="rafinita_credentials">
-                    <field name="rafinita_checkout_url"
+                <group invisible="code != 'akurateco'" name="akurateco_credentials">
+                    <field name="akurateco_checkout_url"
                            string="Checkout URL"
-                           required="code == 'rafinita' and state != 'disabled'"/>
-                    <field name="rafinita_merchant_key"
+                           required="code == 'akurateco' and state != 'disabled'"/>
+                    <field name="akurateco_merchant_key"
                            string="Merchant Key"
-                           required="code == 'rafinita' and state == 'enabled'"/>
-                    <field name="rafinita_test_merchant_key"
+                           required="code == 'akurateco' and state == 'enabled'"/>
+                    <field name="akurateco_test_merchant_key"
                            string="Test Merchant Key"
-                           required="code == 'rafinita' and state == 'test'"/>
-                    <field name="rafinita_password"
+                           required="code == 'akurateco' and state == 'test'"/>
+                    <field name="akurateco_password"
                            string="Password"
                            password="True"
-                           required="code == 'rafinita' and state != 'disabled'"/>
-                    <field name="rafinita_hash_algorithm"
+                           required="code == 'akurateco' and state != 'disabled'"/>
+                    <field name="akurateco_hash_algorithm"
                            string="Hash Algorithm"
-                           required="code == 'rafinita' and state != 'disabled'"/>
-                    <field name="rafinita_callback_url" string="Callback URL" readonly="1"/>
+                           required="code == 'akurateco' and state != 'disabled'"/>
+                    <field name="akurateco_callback_url" string="Callback URL" readonly="1"/>
                 </group>
             </group>
             <!-- The data statement the Odoo Apps Store asks for. -->
             <group name="provider_credentials" position="after">
-                <div name="rafinita_data_notice"
+                <div name="akurateco_data_notice"
                      class="alert alert-info"
                      role="alert"
-                     invisible="code != 'rafinita'">
+                     invisible="code != 'akurateco'">
                     This provider needs an Akurateco merchant account. For each payment Odoo sends
                     Akurateco your merchant key, the payment reference, amount, currency and
                     description, the return and callback addresses of this database and a hash
@@ -44,6 +44,15 @@
                     if you rename it, set the name in every language of your portal.
                     <a href="https://akurateco.com/privacy-statement" target="_blank">Akurateco
                     privacy statement</a>
+                </div>
+                <!-- D60: the merchant's consent; the label waits for Akurateco's legal text. -->
+                <div name="akurateco_consent" class="d-flex gap-2 mb-3"
+                     invisible="code != 'akurateco'">
+                    <field name="akurateco_data_consent"
+                           nolabel="1"
+                           required="code == 'akurateco' and state != 'disabled'"/>
+                    <label for="akurateco_data_consent"
+                           string="I agree that Odoo sends Akurateco the data described above for each payment."/>
                 </div>
             </group>
         </field>

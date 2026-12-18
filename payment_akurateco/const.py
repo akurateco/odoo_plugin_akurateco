@@ -1,4 +1,4 @@
-PROVIDER_CODE = 'rafinita'
+PROVIDER_CODE = 'akurateco'
 # The code label: Odoo lists the provider type and names the accounting payment method with it.
 # The payer sees the provider's own name instead (views/payment_form_templates.xml).
 PROVIDER_LABEL = "Akurateco"
@@ -8,10 +8,10 @@ DEFAULT_HASH_ALGORITHM = 'md5'
 
 # The codes of the payment methods to activate when the provider is activated.
 DEFAULT_PAYMENT_METHOD_CODES = {
-    'rafinita',
-    'rafinita_visa',
-    'rafinita_mastercard',
-    'rafinita_mada',
+    'akurateco',
+    'akurateco_visa',
+    'akurateco_mastercard',
+    'akurateco_mada',
 }
 
 SESSION_ENDPOINT = '/api/v1/session'

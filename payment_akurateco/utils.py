@@ -2,7 +2,7 @@ import hashlib
 import re
 import string
 
-from odoo.addons.payment_rafinita import const
+from odoo.addons.payment_akurateco import const
 
 _ASCII_UPPER = str.maketrans(string.ascii_lowercase, string.ascii_uppercase)
 _UNSAFE_REFERENCE_CHARACTERS = re.compile(r'[^A-Za-z0-9_-]')

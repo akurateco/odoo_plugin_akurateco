@@ -9,18 +9,18 @@ from odoo.exceptions import ValidationError
 from odoo.http import request
 
 from odoo.addons.payment import utils as payment_utils
-from odoo.addons.payment_rafinita import const
-from odoo.addons.payment_rafinita import utils as rafinita_utils
+from odoo.addons.payment_akurateco import const
+from odoo.addons.payment_akurateco import utils as akurateco_utils
 
 _logger = logging.getLogger(__name__)
 
 
-class RafinitaController(http.Controller):
-    _return_url = '/payment/rafinita/return'
-    _webhook_url = '/payment/rafinita/webhook'
+class AkuratecoController(http.Controller):
+    _return_url = '/payment/akurateco/return'
+    _webhook_url = '/payment/akurateco/webhook'
 
     @http.route(_webhook_url, type='http', auth='public', methods=['POST'], csrf=False)
-    def rafinita_webhook(self, **data):
+    def akurateco_webhook(self, **data):
         """ Process a platform callback: check its hash, then apply the platform's status.
 
         The callback hash does not cover the status fields, so the callback only triggers a signed
@@ -34,7 +34,7 @@ class RafinitaController(http.Controller):
         """
         _logger.info(
             "Notification received from the platform with data:\n%s",
-            pprint.pformat(rafinita_utils.callback_log_fields(data)),
+            pprint.pformat(akurateco_utils.callback_log_fields(data)),
         )
         try:
             tx_sudo = request.env['payment.transaction'].sudo()._get_tx_from_notification_data(
@@ -49,12 +49,12 @@ class RafinitaController(http.Controller):
             return ''
 
         self._verify_notification_hash(data, tx_sudo)
-        if not tx_sudo._rafinita_sync_from_provider():
+        if not tx_sudo._akurateco_sync_from_provider():
             raise ServiceUnavailable()
         return ''
 
     @http.route(_return_url, type='http', auth='public', methods=['GET'])
-    def rafinita_return(self, ref=None, outcome=None, access_token=None, **data):
+    def akurateco_return(self, ref=None, outcome=None, access_token=None, **data):
         """ Process the customer's return from the hosted checkout.
 
         A customer who left the checkout without paying goes back to the transaction's landing route
@@ -75,7 +75,7 @@ class RafinitaController(http.Controller):
         if tx_sudo and access_token and access_token.isascii() and payment_utils.check_access_token(
             access_token, tx_sudo.reference, tx_sudo.amount
         ):
-            tx_sudo._rafinita_sync_from_provider()
+            tx_sudo._akurateco_sync_from_provider()
             if tx_sudo.state == 'draft':
                 if outcome == 'success':
                     tx_sudo._set_pending()
@@ -97,7 +97,7 @@ class RafinitaController(http.Controller):
             _logger.warning("Received notification with missing hash.")
             raise Forbidden()
 
-        expected_hash = tx_sudo.provider_id._rafinita_calculate_hash([
+        expected_hash = tx_sudo.provider_id._akurateco_calculate_hash([
             notification_data.get('id', ''),
             notification_data.get('order_number', ''),
             notification_data.get('order_amount', ''),

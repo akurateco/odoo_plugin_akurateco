@@ -18,6 +18,7 @@ payments made through it. Akurateco's privacy statement: https://akurateco.com/p
     # Without an author Odoo shows "Odoo S.A." (odoo/modules/module.py _DEFAULT_MANIFEST).
     'author': "Akurateco",
     'website': "https://akurateco.com",
+    'support': "support@akurateco.atlassian.net",
     # The cover, then the screenshot the store shows big: its name ends with _screenshot.
     'images': [
         'static/description/banner.png',
@@ -25,7 +26,7 @@ payments made through it. Akurateco's privacy statement: https://akurateco.com/p
     ],
     'depends': ['payment'],
     'data': [
-        'views/payment_rafinita_templates.xml',
+        'views/payment_akurateco_templates.xml',
         'views/payment_form_templates.xml',
         'views/payment_provider_views.xml',
         'data/payment_method_data.xml',

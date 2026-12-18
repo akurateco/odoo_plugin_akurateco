@@ -7,9 +7,9 @@ from odoo.exceptions import ValidationError
 from odoo.tools import float_compare, float_repr, float_round
 
 from odoo.addons.payment import utils as payment_utils
-from odoo.addons.payment_rafinita import const
-from odoo.addons.payment_rafinita import utils as rafinita_utils
-from odoo.addons.payment_rafinita.controllers.main import RafinitaController
+from odoo.addons.payment_akurateco import const
+from odoo.addons.payment_akurateco import utils as akurateco_utils
+from odoo.addons.payment_akurateco.controllers.main import AkuratecoController
 
 _logger = logging.getLogger(__name__)
 
@@ -37,7 +37,7 @@ class PaymentTransaction(models.Model):
             if not prefix:
                 prefix = self.sudo()._compute_reference_prefix(provider_code, separator, **kwargs)
             prefix = payment_utils.singularize_reference_prefix(
-                prefix=rafinita_utils.sanitize_reference_prefix(prefix or 'tx'),
+                prefix=akurateco_utils.sanitize_reference_prefix(prefix or 'tx'),
                 separator=separator,
                 max_length=const.REFERENCE_PREFIX_MAX_LENGTH,
             )
@@ -45,7 +45,7 @@ class PaymentTransaction(models.Model):
             provider_code, prefix=prefix, separator=separator, **kwargs
         )
 
-    def _rafinita_format_amount(self):
+    def _akurateco_format_amount(self):
         """ Return the amount as the platform expects it: currency decimals, dot, no grouping.
 
         Note: self.ensure_one()
@@ -59,7 +59,7 @@ class PaymentTransaction(models.Model):
             float_round(self.amount, precision_digits=decimal_places), decimal_places
         )
 
-    def _rafinita_get_return_url(self, outcome):
+    def _akurateco_get_return_url(self, outcome):
         """ Return the signed URL the platform sends the customer back to.
 
         Note: self.ensure_one()
@@ -74,10 +74,10 @@ class PaymentTransaction(models.Model):
             'outcome': outcome,
             'access_token': payment_utils.generate_access_token(self.reference, self.amount),
         })
-        return_url = urljoin(self.provider_id.get_base_url(), RafinitaController._return_url)
+        return_url = urljoin(self.provider_id.get_base_url(), AkuratecoController._return_url)
         return f'{return_url}?{query}'
 
-    def _rafinita_prepare_session_payload(self):
+    def _akurateco_prepare_session_payload(self):
         """ Return the payload of the session request; it carries no customer data.
 
         Note: self.ensure_one()
@@ -87,11 +87,11 @@ class PaymentTransaction(models.Model):
         """
         self.ensure_one()
         provider = self.provider_id
-        amount = self._rafinita_format_amount()
+        amount = self._akurateco_format_amount()
         currency = self.currency_id.name
         description = f'Payment {self.reference}'
         return {
-            'merchant_key': provider._rafinita_get_merchant_key(),
+            'merchant_key': provider._akurateco_get_merchant_key(),
             'operation': 'purchase',
             'order': {
                 'number': self.reference,
@@ -99,10 +99,10 @@ class PaymentTransaction(models.Model):
                 'currency': currency,
                 'description': description,
             },
-            'success_url': self._rafinita_get_return_url('success'),
-            'cancel_url': self._rafinita_get_return_url('cancel'),
-            'callback_url': provider.rafinita_callback_url,
-            'hash': provider._rafinita_calculate_hash(
+            'success_url': self._akurateco_get_return_url('success'),
+            'cancel_url': self._akurateco_get_return_url('cancel'),
+            'callback_url': provider.akurateco_callback_url,
+            'hash': provider._akurateco_calculate_hash(
                 [self.reference, amount, currency, description]
             ),
         }
@@ -124,8 +124,8 @@ class PaymentTransaction(models.Model):
 
         _logger.info("Sending the session request of transaction %s.", self.reference)
         try:
-            session_data = self.provider_id._rafinita_make_request(
-                const.SESSION_ENDPOINT, self._rafinita_prepare_session_payload()
+            session_data = self.provider_id._akurateco_make_request(
+                const.SESSION_ENDPOINT, self._akurateco_prepare_session_payload()
             )
             redirect_url = session_data.get('redirect_url')
             if not redirect_url:
@@ -184,18 +184,18 @@ class PaymentTransaction(models.Model):
         if self.provider_code != const.PROVIDER_CODE:
             return
 
-        if not self._rafinita_amount_matches(notification_data.get('order') or {}):
+        if not self._akurateco_amount_matches(notification_data.get('order') or {}):
             _logger.warning(
                 "Ignored the status of transaction %s: amount or currency mismatch:\n%s",
                 self.reference,
-                pprint.pformat(rafinita_utils.status_log_fields(
+                pprint.pformat(akurateco_utils.status_log_fields(
                     notification_data, with_order_amount=True
                 )),
             )
             return
 
         platform_status = notification_data.get('status')
-        target_state = rafinita_utils.get_target_state(platform_status)
+        target_state = akurateco_utils.get_target_state(platform_status)
         if target_state is None:
             _logger.info(
                 "Ignored the status %s of transaction %s.", platform_status, self.reference
@@ -217,7 +217,7 @@ class PaymentTransaction(models.Model):
         if updated_txs and notification_data.get('payment_id'):
             updated_txs.provider_reference = notification_data['payment_id']
 
-    def _rafinita_amount_matches(self, order_data):
+    def _akurateco_amount_matches(self, order_data):
         """ Return whether the platform's order amount and currency are the transaction's.
 
         The amounts are compared as numbers: the platform may format them differently.
@@ -240,7 +240,7 @@ class PaymentTransaction(models.Model):
             return False
         return same_amount and order_data.get('currency') == self.currency_id.name
 
-    def _rafinita_sync_from_provider(self):
+    def _akurateco_sync_from_provider(self):
         """ Request the platform's status of this transaction's order and apply it.
 
         Used for every valid callback and for the customer's return; a callback's own status fields
@@ -255,12 +255,12 @@ class PaymentTransaction(models.Model):
         self.ensure_one()
         provider = self.provider_id
         payload = {
-            'merchant_key': provider._rafinita_get_merchant_key(),
+            'merchant_key': provider._akurateco_get_merchant_key(),
             'order_id': self.reference,
-            'hash': provider._rafinita_calculate_hash([self.reference]),
+            'hash': provider._akurateco_calculate_hash([self.reference]),
         }
         try:
-            status_data = provider._rafinita_make_request(const.STATUS_ENDPOINT, payload)
+            status_data = provider._akurateco_make_request(const.STATUS_ENDPOINT, payload)
         except ValidationError as error:
             # The API helper already logged the cause; one line per failed request is enough.
             _logger.warning(
@@ -269,7 +269,7 @@ class PaymentTransaction(models.Model):
             return False
         _logger.info(
             "Received the status of transaction %s:\n%s",
-            self.reference, pprint.pformat(rafinita_utils.status_log_fields(status_data)),
+            self.reference, pprint.pformat(akurateco_utils.status_log_fields(status_data)),
         )
         order_data = status_data.get('order')
         if not status_data.get('status') or not isinstance(order_data, dict):

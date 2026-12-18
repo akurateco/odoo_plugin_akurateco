@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo noupdate="1">
 
-    <record id="payment_method_rafinita" model="payment.method">
+    <record id="payment_method_akurateco" model="payment.method">
         <field name="name">Online payment</field>
-        <field name="code">rafinita</field>
+        <field name="code">akurateco</field>
         <field name="sequence">5</field>
         <field name="active">False</field>
         <field name="image" type="base64" file="payment/static/img/card.png"/>
@@ -12,28 +12,28 @@
         <field name="support_refund">none</field>
     </record>
 
-    <record id="payment_method_rafinita_visa" model="payment.method">
+    <record id="payment_method_akurateco_visa" model="payment.method">
         <field name="name">Visa</field>
-        <field name="code">rafinita_visa</field>
-        <field name="primary_payment_method_id" ref="payment_method_rafinita"/>
+        <field name="code">akurateco_visa</field>
+        <field name="primary_payment_method_id" ref="payment_method_akurateco"/>
         <field name="sequence">10</field>
         <field name="active">False</field>
         <field name="image" type="base64" file="payment/static/img/visa.png"/>
     </record>
 
-    <record id="payment_method_rafinita_mastercard" model="payment.method">
+    <record id="payment_method_akurateco_mastercard" model="payment.method">
         <field name="name">MasterCard</field>
-        <field name="code">rafinita_mastercard</field>
-        <field name="primary_payment_method_id" ref="payment_method_rafinita"/>
+        <field name="code">akurateco_mastercard</field>
+        <field name="primary_payment_method_id" ref="payment_method_akurateco"/>
         <field name="sequence">20</field>
         <field name="active">False</field>
         <field name="image" type="base64" file="payment/static/img/mastercard.png"/>
     </record>
 
-    <record id="payment_method_rafinita_mada" model="payment.method">
+    <record id="payment_method_akurateco_mada" model="payment.method">
         <field name="name">Mada</field>
-        <field name="code">rafinita_mada</field>
-        <field name="primary_payment_method_id" ref="payment_method_rafinita"/>
+        <field name="code">akurateco_mada</field>
+        <field name="primary_payment_method_id" ref="payment_method_akurateco"/>
         <field name="sequence">30</field>
         <field name="active">False</field>
         <field name="image" type="base64" file="payment/static/img/mada.png"/>

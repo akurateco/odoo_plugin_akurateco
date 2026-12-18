@@ -7,9 +7,9 @@ import requests
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 
-from odoo.addons.payment_rafinita import const
-from odoo.addons.payment_rafinita import utils as rafinita_utils
-from odoo.addons.payment_rafinita.controllers.main import RafinitaController
+from odoo.addons.payment_akurateco import const
+from odoo.addons.payment_akurateco import utils as akurateco_utils
+from odoo.addons.payment_akurateco.controllers.main import AkuratecoController
 
 _logger = logging.getLogger(__name__)
 
@@ -21,55 +21,61 @@ class PaymentProvider(models.Model):
         selection_add=[(const.PROVIDER_CODE, const.PROVIDER_LABEL)],
         ondelete={const.PROVIDER_CODE: 'set default'},
     )
-    rafinita_checkout_url = fields.Char(
+    akurateco_checkout_url = fields.Char(
         string="Akurateco Checkout URL",
         help="The checkout URL Akurateco gave you, starting with https://.",
         required_if_provider=const.PROVIDER_CODE,
     )
-    rafinita_merchant_key = fields.Char(
+    akurateco_merchant_key = fields.Char(
         string="Akurateco Merchant Key",
         help="The merchant key used when the provider is enabled.",
     )
-    rafinita_test_merchant_key = fields.Char(
+    akurateco_test_merchant_key = fields.Char(
         string="Akurateco Test Merchant Key", help="The merchant key used in test mode.",
     )
-    rafinita_password = fields.Char(
+    akurateco_password = fields.Char(
         string="Akurateco Password",
         required_if_provider=const.PROVIDER_CODE,
         groups='base.group_system',
     )
-    rafinita_hash_algorithm = fields.Selection(
+    akurateco_hash_algorithm = fields.Selection(
         string="Akurateco Hash Algorithm",
         help="The algorithm set for your merchant account on Akurateco.",
         selection=const.HASH_ALGORITHMS,
         default=const.DEFAULT_HASH_ALGORITHM,
         required_if_provider=const.PROVIDER_CODE,
     )
-    rafinita_callback_url = fields.Char(
+    # The Odoo Apps Store asks for the user's consent to the data sent to the external service.
+    akurateco_data_consent = fields.Boolean(
+        string="Akurateco Data Consent",
+        help="Required before the provider can be set to Test Mode or Enabled.",
+        copy=False,
+    )
+    akurateco_callback_url = fields.Char(
         string="Akurateco Callback URL",
         help="The address Akurateco sends payment results to.",
-        compute='_compute_rafinita_callback_url',
+        compute='_compute_akurateco_callback_url',
     )
 
     # === COMPUTE METHODS === #
 
     @api.depends('code')
-    def _compute_rafinita_callback_url(self):
+    def _compute_akurateco_callback_url(self):
         for provider in self:
-            provider.rafinita_callback_url = (
-                urljoin(provider.get_base_url(), RafinitaController._webhook_url)
+            provider.akurateco_callback_url = (
+                urljoin(provider.get_base_url(), AkuratecoController._webhook_url)
                 if provider.code == const.PROVIDER_CODE else False
             )
 
     # === CONSTRAINT METHODS === #
 
-    @api.constrains('rafinita_checkout_url')
-    def _check_rafinita_checkout_url_is_https(self):
+    @api.constrains('akurateco_checkout_url')
+    def _check_akurateco_checkout_url_is_https(self):
         """ Require an https:// checkout URL with a host: the status result is protected only by
         TLS.
         """
         for provider in self.filtered(lambda p: p.code == const.PROVIDER_CODE):
-            url = (provider.rafinita_checkout_url or '').strip()
+            url = (provider.akurateco_checkout_url or '').strip()
             try:
                 host = urlsplit(url).hostname
             except ValueError:  # e.g. an unclosed IPv6 bracket
@@ -93,25 +99,30 @@ class PaymentProvider(models.Model):
             lambda p: p.code == const.PROVIDER_CODE and p.state != 'disabled'
         ):
             required = {
-                'rafinita_checkout_url',
-                'rafinita_password',
-                'rafinita_hash_algorithm',
-                'rafinita_merchant_key' if provider.state == 'enabled'
-                else 'rafinita_test_merchant_key',
+                'akurateco_checkout_url',
+                'akurateco_password',
+                'akurateco_hash_algorithm',
+                'akurateco_merchant_key' if provider.state == 'enabled'
+                else 'akurateco_test_merchant_key',
             }
             missing = [  # in the order of the form
                 name for name in self._fields
                 if name in required and not (provider[name] or '').strip()
             ]
             if missing:
-                labels = [self._rafinita_form_label(name) for name in missing]
+                labels = [self._akurateco_form_label(name) for name in missing]
                 raise ValidationError(_(
                     "%(provider)s: The following fields must be filled: %(fields)s",
                     provider=provider.name, fields=", ".join(labels),
                 ))
+            if not provider.akurateco_data_consent:
+                raise ValidationError(_(
+                    "%s: Tick the data consent box before setting the provider to Test Mode or"
+                    " Enabled.", provider.name
+                ))
         super()._check_required_if_provider()
 
-    def _rafinita_form_label(self, field_name):
+    def _akurateco_form_label(self, field_name):
         """ Return the label the provider form shows: the model label without the code label.
 
         :param str field_name: The name of a field of this module.
@@ -131,7 +142,7 @@ class PaymentProvider(models.Model):
         """
         result = super().write(values)
         if 'name' in values:
-            self.filtered(lambda p: p.code == const.PROVIDER_CODE)._rafinita_name_payment_method()
+            self.filtered(lambda p: p.code == const.PROVIDER_CODE)._akurateco_name_payment_method()
         return result
 
     def _update_field_translations(self, field_name, translations, digest=None, source_lang=None):
@@ -141,10 +152,10 @@ class PaymentProvider(models.Model):
             field_name, translations, digest=digest, source_lang=source_lang
         )
         if field_name == 'name':
-            self.filtered(lambda p: p.code == const.PROVIDER_CODE)._rafinita_name_payment_method()
+            self.filtered(lambda p: p.code == const.PROVIDER_CODE)._akurateco_name_payment_method()
         return result
 
-    def _rafinita_name_payment_method(self):
+    def _akurateco_name_payment_method(self):
         """ Give the accounting payment method of the code the provider's name in every installed
         language, and the providers' journal payment method lines their names. The method is one
         per code for the whole database: with several providers the last one wins.
@@ -177,7 +188,7 @@ class PaymentProvider(models.Model):
             return default_codes
         return const.DEFAULT_PAYMENT_METHOD_CODES
 
-    def _rafinita_get_merchant_key(self):
+    def _akurateco_get_merchant_key(self):
         """ Return the merchant key of the provider's state: the test key in Test Mode.
 
         Note: self.ensure_one()
@@ -187,10 +198,10 @@ class PaymentProvider(models.Model):
         """
         self.ensure_one()
         if self.state == 'test':
-            return self.rafinita_test_merchant_key
-        return self.rafinita_merchant_key
+            return self.akurateco_test_merchant_key
+        return self.akurateco_merchant_key
 
-    def _rafinita_calculate_hash(self, values, ascii_only=False):
+    def _akurateco_calculate_hash(self, values, ascii_only=False):
         """ Return the platform hash of the values with the provider's password and algorithm.
 
         Note: self.ensure_one()
@@ -202,18 +213,18 @@ class PaymentProvider(models.Model):
         """
         self.ensure_one()
         # A disabled provider may have no algorithm; a late notification still needs a hash.
-        algorithm = self.rafinita_hash_algorithm
+        algorithm = self.akurateco_hash_algorithm
         if not algorithm:
             _logger.warning(
                 "No hash algorithm is set on the provider %s; %s is used.",
                 self.id, const.DEFAULT_HASH_ALGORITHM,
             )
             algorithm = const.DEFAULT_HASH_ALGORITHM
-        return rafinita_utils.calculate_hash(
-            values, self.rafinita_password, algorithm, ascii_only=ascii_only
+        return akurateco_utils.calculate_hash(
+            values, self.akurateco_password, algorithm, ascii_only=ascii_only
         )
 
-    def _rafinita_make_request(self, endpoint, payload):
+    def _akurateco_make_request(self, endpoint, payload):
         """ Post a JSON request to the platform's checkout API and return its JSON response.
 
         Note: self.ensure_one()
@@ -226,7 +237,7 @@ class PaymentProvider(models.Model):
                                 the request or answers something other than a JSON object.
         """
         self.ensure_one()
-        checkout_url = (self.rafinita_checkout_url or '').strip().rstrip('/')
+        checkout_url = (self.akurateco_checkout_url or '').strip().rstrip('/')
         if not checkout_url:
             # A disabled provider may have no Checkout URL; a late notification still lands here.
             _logger.warning("No Checkout URL is set on the provider %s.", self.id)
@@ -247,7 +258,7 @@ class PaymentProvider(models.Model):
                 url, response.status_code, pprint.pformat(response_data),
             )
             raise ValidationError(
-                rafinita_utils.format_api_error(response_data)
+                akurateco_utils.format_api_error(response_data)
                 or _("The API answered with the HTTP status %s.", response.status_code)
             )
         if not isinstance(response_data, dict):
