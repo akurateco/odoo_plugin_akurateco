@@ -1,6 +1,6 @@
 # Akurateco Payments for Odoo 18 — installation
 
-The module `payment_rafinita` adds Akurateco as a payment provider to Odoo 18. Your customers pay
+The module `payment_akurateco` adds Akurateco as a payment provider to Odoo 18. Your customers pay
 invoices on the Akurateco hosted checkout; Odoo marks the payment and the invoice automatically.
 
 ## Requirements
@@ -16,19 +16,19 @@ invoices on the Akurateco hosted checkout; Odoo marks the payment and the invoic
 
 ## Installation
 
-The module is the `payment_rafinita` folder of the repository
+The module is the `payment_akurateco` folder of the repository
 https://github.com/akurateco/odoo_plugin_akurateco, branch `18.0`. Put that folder, not the
 repository itself, into a folder of your Odoo addons path:
 
 - Self-hosted, with git:
   ```
   git clone -b 18.0 https://github.com/akurateco/odoo_plugin_akurateco.git
-  cp -r odoo_plugin_akurateco/payment_rafinita /mnt/extra-addons/
+  cp -r odoo_plugin_akurateco/payment_akurateco /mnt/extra-addons/
   ```
   (`/mnt/extra-addons` is an example; use a folder listed in `addons_path` of your Odoo
   configuration.)
 - Self-hosted, without git: on GitHub choose the branch `18.0`, then Code ▸ Download ZIP. The zip
-  holds a folder `odoo_plugin_akurateco-18.0`; copy the `payment_rafinita` folder inside it into
+  holds a folder `odoo_plugin_akurateco-18.0`; copy the `payment_akurateco` folder inside it into
   your addons path.
 - Odoo.sh: add the repository as a submodule of your branch
   (`git submodule add -b 18.0 https://github.com/akurateco/odoo_plugin_akurateco.git`), commit and
@@ -49,11 +49,13 @@ Then:
 1. Invoicing ▸ Configuration ▸ Online Payments ▸ Payment Providers ▸ Akurateco.
 2. Credentials tab: fill in Checkout URL (the one Akurateco gave you; it must start with
    `https://`), Merchant Key, Test Merchant Key, Password and Hash Algorithm.
-3. Set State to "Test Mode" while testing and to "Enabled" for real payments. Test Mode uses the
+3. Read the data notice under the credentials and tick the consent box below it. Without it Odoo
+   does not save the provider in Test Mode or Enabled.
+4. Set State to "Test Mode" while testing and to "Enabled" for real payments. Test Mode uses the
    Test Merchant Key; Enabled uses the Merchant Key.
-4. Tick Published so that customers see the provider.
-5. Configuration tab: check the Payment Journal (a bank journal) where Odoo records the payments.
-6. Save. Customers now see "Online payment" ("Secured by Akurateco") when they click Pay Now on an
+5. Tick Published so that customers see the provider.
+6. Configuration tab: check the Payment Journal (a bank journal) where Odoo records the payments.
+7. Save. Customers now see "Online payment" ("Secured by Akurateco") when they click Pay Now on an
    invoice.
 
 Customers see the provider's name on the payment form, on payment receipts and in error messages.
@@ -68,7 +70,7 @@ statement; this is Odoo's accounting setting, not the module's.
 
 ## Callback URL
 
-The provider form shows a read-only Callback URL (`https://<your Odoo>/payment/rafinita/webhook`).
+The provider form shows a read-only Callback URL (`https://<your Odoo>/payment/akurateco/webhook`).
 The module sends it with every payment, so usually nothing has to be set on the Akurateco side. If
 your payments stay "pending" although Akurateco shows them paid, send this URL to Akurateco support
 and ask them to set it as the notification URL of your merchant account.

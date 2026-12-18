@@ -1,0 +1,353 @@
+<section class="container">
+    <div class="row mt-4 mb-4">
+        <div class="col-md-12 text-center">
+            <h2 class="text-primary">Akurateco Payments</h2>
+            <p class="lead">
+                Let customers pay Odoo invoices by card on a secure hosted checkout page
+            </p>
+            <img src="screenshot_01_pay_now.png" class="img-fluid border rounded shadow-sm"
+                 alt="Pay Now on an Odoo invoice"/>
+        </div>
+    </div>
+</section>
+
+<section class="container">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <h3>What the module does</h3>
+            <p>
+                The module adds a new payment provider to Odoo's standard payment framework, next to
+                the providers Odoo ships with. Your customer opens an invoice, clicks
+                <em>Pay Now</em>, is redirected to the hosted checkout page of your payment service,
+                enters the card details there and, if the bank asks for it, passes 3-D Secure. When
+                the payment is confirmed, Odoo marks the transaction as done and registers the
+                payment on the invoice automatically.
+            </p>
+            <p>
+                Card data is entered only on the hosted checkout page. It never passes through or is
+                stored in your Odoo database.
+            </p>
+            <div class="alert alert-info">
+                <strong>This module requires an external service:</strong> a merchant account with
+                a payment service that runs on the Akurateco platform. Without valid merchant
+                credentials the provider cannot accept payments.
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <h3>Features</h3>
+            <ul>
+                <li>Payment of customer invoices with the standard Odoo <em>Pay Now</em> button.</li>
+                <li>Hosted checkout: card entry and 3-D Secure happen on the payment service's
+                    page.</li>
+                <li>Your own payment service name: the name you set on the provider is what
+                    customers see on the payment form ("Secured by Akurateco" by default), in
+                    receipts and in error messages.</li>
+                <li>Separate test and live credentials: switch between <em>Test Mode</em> and
+                    <em>Enabled</em> without re-entering keys.</li>
+                <li>Automatic invoice update: the payment status is always confirmed with the
+                    payment service before the transaction changes, even if the customer closes the
+                    browser tab.</li>
+                <li>Clear decline messages: if the bank declines the card, the customer sees the
+                    reason and can try again.</li>
+                <li>Safe database copies: credentials are erased when a copy of the database is
+                    neutralized, as Odoo.sh does for staging builds, so a staging copy cannot charge
+                    customers.</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<section class="container">
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <h3>How a payment works</h3>
+            <ol>
+                <li>The customer opens the invoice in the customer portal and clicks
+                    <em>Pay Now</em>.</li>
+                <li>The customer selects <em>Online payment</em> ("Secured by Akurateco") and is
+                    redirected to the hosted checkout page of your payment service.</li>
+                <li>The customer pays by card; 3-D Secure is shown if required.</li>
+                <li>The payment service notifies Odoo, and the customer is returned to Odoo.</li>
+                <li>The module requests the payment status from the payment service and updates the
+                    transaction.</li>
+                <li>Odoo registers the payment on the invoice.</li>
+            </ol>
+        </div>
+        <div class="col-md-6">
+            <img src="screenshot_02_checkout.png" class="img-fluid border rounded shadow-sm"
+                 alt="Hosted checkout page"/>
+        </div>
+    </div>
+</section>
+
+<section class="container">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <h3>Requirements</h3>
+            <ul>
+                <li>Odoo 18.0, Community or Enterprise, on Odoo.sh or on-premise. Odoo Online is not
+                    supported because it does not allow third-party Python modules.</li>
+                <li>The Invoicing or Accounting app installed.</li>
+                <li>A merchant account with your payment service: Checkout URL, Merchant Key, Test
+                    Merchant Key, Password and the hash algorithm set for your account. Your payment
+                    service provides these values.</li>
+                <li>Odoo reachable from the internet over HTTPS, so the payment service can send
+                    payment notifications to it.</li>
+                <li>The Odoo server able to reach your Checkout URL over HTTPS: after every payment
+                    notification and every customer return, Odoo asks the payment service for the
+                    payment status.</li>
+                <li>If Odoo runs behind a reverse proxy: <code>proxy_mode = True</code> in the Odoo
+                    configuration file, and the system parameter <code>web.base.url</code> set to the
+                    public address of your Odoo, with <code>web.base.url.freeze</code> set to
+                    <code>True</code>.</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<section class="container">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <h3>Installation</h3>
+            <p>
+                Click <em>Download</em> on this page and choose your Odoo version. You get a zip file
+                with the <code>payment_akurateco</code> folder inside. The module is installed by
+                copying this folder; no other steps or scripts are needed.
+            </p>
+        </div>
+        <div class="col-md-6">
+            <h4>On-premise</h4>
+            <ol>
+                <li>Unzip the file and copy the <code>payment_akurateco</code> folder into one of the
+                    directories listed in <code>addons_path</code> of your Odoo configuration
+                    file.</li>
+                <li>Restart the Odoo service.</li>
+                <li>Activate the developer mode: Settings &#8250; Developer Tools &#8250; Activate the
+                    developer mode.</li>
+                <li>Go to Apps &#8250; Update Apps List. Remove the <em>Apps</em> filter from the
+                    search bar (it hides modules that are not applications), search for Akurateco
+                    Payments and click <em>Activate</em>.</li>
+            </ol>
+        </div>
+        <div class="col-md-6">
+            <h4>Odoo.sh</h4>
+            <ol>
+                <li>Add the <code>payment_akurateco</code> folder to your project's Git repository
+                    (at the root or as a submodule) on the branch you want to use.</li>
+                <li>Push the branch and wait until the build is finished.</li>
+                <li>In that build's database, go to Apps &#8250; Update Apps List, remove the
+                    <em>Apps</em> filter, search for Akurateco Payments and click
+                    <em>Activate</em>.</li>
+            </ol>
+        </div>
+    </div>
+</section>
+
+<section class="container">
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <h3>Configuration</h3>
+            <ol>
+                <li>Go to Invoicing &#8250; Configuration &#8250; Online Payments &#8250; Payment
+                    Providers and open Akurateco.</li>
+                <li>If your payment service has its own name, change the provider Name to it.
+                    Customers see this name ("Secured by" on the payment form, receipts, error
+                    messages); set it in every language of your portal (the language button next to
+                    the field).</li>
+                <li>Fill in the Credentials tab (see the table below).</li>
+                <li>Set State to <em>Test Mode</em> to try the integration, or to
+                    <em>Enabled</em> to accept real payments.</li>
+                <li>Tick <em>Published</em>. Odoo removes this tick when you switch to
+                    <em>Test Mode</em>; without it customers do not see the provider.</li>
+                <li>On the Configuration tab, check the payment journal and, if needed, limit the
+                    provider to the currencies your merchant account supports.</li>
+            </ol>
+        </div>
+        <div class="col-md-6">
+            <img src="screenshot_03_credentials.png" class="img-fluid border rounded shadow-sm"
+                 alt="Credentials tab of the payment provider"/>
+        </div>
+    </div>
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <table class="table table-bordered">
+                <thead>
+                    <tr><th>Field</th><th>What to enter</th><th>Required for</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Checkout URL</td>
+                        <td>Address of your payment service's hosted checkout, for example
+                            https://checkout.example.com</td>
+                        <td>Test Mode and Enabled</td></tr>
+                    <tr><td>Merchant Key</td><td>Your live merchant key</td><td>Enabled</td></tr>
+                    <tr><td>Test Merchant Key</td>
+                        <td>Your test merchant key; payments go to test accounts and no money is
+                            charged</td>
+                        <td>Test Mode</td></tr>
+                    <tr><td>Password</td>
+                        <td>Your merchant password, the same for both keys. Visible only to Odoo
+                            administrators</td>
+                        <td>Test Mode and Enabled</td></tr>
+                    <tr><td>Hash Algorithm</td><td>MD5 or SHA256, as set for your merchant
+                        account</td><td>Test Mode and Enabled</td></tr>
+                    <tr><td>Callback URL</td>
+                        <td>Filled in automatically (read-only). Give it to your payment service's
+                            support if they ask for it</td>
+                        <td>&#8212;</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<section class="container">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <h3>Test the setup</h3>
+            <p>
+                In <em>Test Mode</em>, create an invoice, open it from the customer portal and pay it
+                with a test card from your payment service. The invoice should become
+                <em>Paid</em> (or <em>In Payment</em>, see below) and the payment should appear in
+                your payment service's dashboard with an order number made from the invoice number,
+                for example INV/2026/00001 becomes INV-2026-00001-20261016093045.
+            </p>
+        </div>
+    </div>
+</section>
+
+<section class="container">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <h3>Screenshots</h3>
+        </div>
+        <div class="col-md-6 mb-4">
+            <p><strong>Customer chooses your payment service on the invoice</strong></p>
+            <img src="portal_payment_screenshot.png" class="img-fluid border rounded shadow-sm"
+                 alt="Payment method selection on the invoice"/>
+        </div>
+        <div class="col-md-6 mb-4">
+            <p><strong>Paid invoice in the customer portal</strong></p>
+            <img src="screenshot_06_paid.png" class="img-fluid border rounded shadow-sm"
+                 alt="Paid invoice in the customer portal"/>
+        </div>
+        <div class="col-md-12 mb-4">
+            <p><strong>Payment transaction in the Odoo backend</strong></p>
+            <img src="screenshot_07_transaction.png" class="img-fluid border rounded shadow-sm"
+                 alt="Payment transaction in the Odoo backend"/>
+        </div>
+    </div>
+</section>
+
+<section class="container">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <h3>Payment statuses</h3>
+            <table class="table table-bordered">
+                <thead>
+                    <tr><th>Result at the payment service</th><th>Odoo transaction</th>
+                        <th>What the customer sees</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Payment successful</td>
+                        <td>Done; the payment is registered on the invoice</td>
+                        <td>The invoice is paid</td></tr>
+                    <tr><td>Payment in progress (3-D Secure, processing)</td><td>Pending</td>
+                        <td>"Your payment has been successfully processed but is waiting for
+                            approval."</td></tr>
+                    <tr><td>Card declined</td><td>Error, with the decline reason</td>
+                        <td>"Payment declined: &#8230;" and the <em>Pay Now</em> button again</td></tr>
+                    <tr><td>Refund, reversal, void, chargeback</td>
+                        <td>No change; the status is noted in the Odoo server log</td>
+                        <td>Nothing changes</td></tr>
+                </tbody>
+            </table>
+            <p>
+                With Odoo Community or the Invoicing app, a paid invoice becomes <em>Paid</em>. With
+                Enterprise Accounting it stays <em>In Payment</em> until it is reconciled with the
+                bank statement. This is Odoo's accounting setting, not a behaviour of the module.
+            </p>
+        </div>
+    </div>
+</section>
+
+<section class="container">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <h3>Limitations</h3>
+            <table class="table table-bordered">
+                <thead>
+                    <tr><th>Situation</th><th>What to do</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Refunds are not made from Odoo.</td>
+                        <td>Make the refund in your payment service's dashboard and register it in
+                            Odoo manually.</td></tr>
+                    <tr><td>Saved cards, manual capture and void are not supported.</td>
+                        <td>&#8212;</td></tr>
+                    <tr><td>The payment notification was lost and the customer closed the tab before
+                            returning to Odoo. The transaction stays in draft and Pay Now is still
+                            offered, so the customer could pay again.</td>
+                        <td>Compare the payments in your payment service's dashboard with Odoo and
+                            refund the duplicate.</td></tr>
+                    <tr><td>The customer returned, the status was not available yet, and the
+                            notification was also lost. The transaction stays pending and Pay Now
+                            is hidden.</td>
+                        <td>If the payment succeeded in the dashboard, register it on the invoice
+                            manually; otherwise ask an Odoo administrator to cancel the
+                            transaction.</td></tr>
+                    <tr><td>A thank-you page is enabled for your account at the payment service, so
+                            the customer is not returned to Odoo.</td>
+                        <td>Ask your payment service's support to disable the thank-you page.</td></tr>
+                    <tr><td>Payment notifications do not reach Odoo.</td>
+                        <td>Give your payment service's support the Callback URL from the provider
+                            form and ask them to set it as the notification URL of your
+                            account.</td></tr>
+                    <tr><td>The module cannot be uninstalled after the first payments (this applies
+                            to every Odoo payment module).</td>
+                        <td>Keep the module installed and set the provider State to
+                            <em>Disabled</em>.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<section class="container">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <h3>Data sent to the payment service</h3>
+            <p>
+                To create a payment, the module sends to the payment service: your merchant key, the
+                order number (made from the invoice number), the amount, the currency, the payment
+                description "Payment &lt;order number&gt;", the return and callback addresses of your
+                Odoo, and a hash signed with your password. It sends no customer name, email,
+                address or phone.
+            </p>
+            <p>To check a payment, it sends the merchant key, the order number and a hash.</p>
+            <p>
+                No other data from your Odoo database is sent. Customers enter their card details
+                on the payment service's page only. Customers cannot start a payment while the
+                provider is disabled, and Odoo contacts the payment service only about payments made
+                through it: enabling the provider is your decision.
+            </p>
+            <p>Akurateco's privacy statement: https://akurateco.com/privacy-statement</p>
+        </div>
+    </div>
+</section>
+
+<section class="container">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <h3>Support</h3>
+            <p>Support: support@akurateco.atlassian.net</p>
+            <p>Questions about the module: write to the support address above.</p>
+            <p>Questions about your merchant account, credentials or payments: contact your payment
+                service.</p>
+        </div>
+    </div>
+</section>
