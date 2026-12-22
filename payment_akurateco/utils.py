@@ -1,11 +1,19 @@
 import hashlib
 import re
 import string
+from urllib.parse import urlsplit
+
+from odoo.exceptions import ValidationError
 
 from odoo.addons.payment_akurateco import const
 
 _ASCII_UPPER = str.maketrans(string.ascii_lowercase, string.ascii_uppercase)
 _UNSAFE_REFERENCE_CHARACTERS = re.compile(r'[^A-Za-z0-9_-]')
+_VALID_REFERENCE = re.compile(r'[A-Za-z0-9_-]+')
+
+
+class OrderNotFoundError(ValidationError):
+    """ The platform answered that it has no payment of the order. """
 
 
 def calculate_hash(values, password, algorithm, ascii_only=False):
@@ -36,6 +44,33 @@ def sanitize_reference_prefix(prefix):
     :rtype: str
     """
     return _UNSAFE_REFERENCE_CHARACTERS.sub('-', prefix)
+
+
+def is_valid_reference(reference):
+    """ Return whether a received reference can be one of this module's.
+
+    Checked before the database search: PostgreSQL raises on a NUL character.
+
+    :param reference: The reference received from outside.
+    :return: Whether it is a string made of [A-Za-z0-9_-] only.
+    :rtype: bool
+    """
+    return isinstance(reference, str) and bool(_VALID_REFERENCE.fullmatch(reference))
+
+
+def is_https_url(url):
+    """ Return whether the value is an https:// URL with a host.
+
+    :param url: The value to check.
+    :return: Whether it is a string that starts with https:// and names a host.
+    :rtype: bool
+    """
+    if not isinstance(url, str) or not url.lower().startswith('https://'):
+        return False
+    try:
+        return bool(urlsplit(url).hostname)
+    except ValueError:  # e.g. an unclosed IPv6 bracket
+        return False
 
 
 def format_api_error(response_data):

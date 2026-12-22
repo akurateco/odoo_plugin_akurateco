@@ -72,7 +72,9 @@ class PaymentTransaction(models.Model):
         query = urlencode({
             'ref': self.reference,
             'outcome': outcome,
-            'access_token': payment_utils.generate_access_token(self.reference, self.amount),
+            'access_token': payment_utils.generate_access_token(
+                self.reference, self.amount, outcome
+            ),
         })
         return_url = urljoin(self.provider_id.get_base_url(), AkuratecoController._return_url)
         return f'{return_url}?{query}'
@@ -130,6 +132,11 @@ class PaymentTransaction(models.Model):
             redirect_url = session_data.get('redirect_url')
             if not redirect_url:
                 raise ValidationError(_("The API returned no redirect URL."))
+            if not akurateco_utils.is_https_url(redirect_url):
+                _logger.warning(
+                    "Received an invalid redirect URL for transaction %s.", self.reference
+                )
+                raise ValidationError(_("The API returned an invalid redirect URL."))
         except ValidationError as error:
             raise ValidationError(_(
                 "%(provider)s: The payment could not be started. %(details)s",
@@ -160,9 +167,11 @@ class PaymentTransaction(models.Model):
             raise ValidationError(
                 f"{const.PROVIDER_LABEL}: " + _("Received data with missing reference.")
             )
-        tx = self.search([
-            ('reference', '=', reference), ('provider_code', '=', const.PROVIDER_CODE),
-        ])
+        tx = self.browse()
+        if akurateco_utils.is_valid_reference(reference):
+            tx = self.search([
+                ('reference', '=', reference), ('provider_code', '=', const.PROVIDER_CODE),
+            ])
         if not tx:
             raise ValidationError(f"{const.PROVIDER_LABEL}: " + _(
                 "No transaction found matching reference %s.", reference
@@ -251,6 +260,7 @@ class PaymentTransaction(models.Model):
         :return: Whether the status was obtained; False when the request failed or the body has no
                  `status` or no `order` object.
         :rtype: bool
+        :raise OrderNotFoundError: If the platform has no payment of this order.
         """
         self.ensure_one()
         provider = self.provider_id
@@ -266,6 +276,8 @@ class PaymentTransaction(models.Model):
             _logger.warning(
                 "Unable to obtain the status of transaction %s: %s", self.reference, error
             )
+            if isinstance(error, akurateco_utils.OrderNotFoundError):
+                raise
             return False
         _logger.info(
             "Received the status of transaction %s:\n%s",
