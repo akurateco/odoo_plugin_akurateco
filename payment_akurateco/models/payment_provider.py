@@ -1,6 +1,6 @@
 import logging
 import pprint
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urljoin
 
 import requests
 
@@ -76,11 +76,7 @@ class PaymentProvider(models.Model):
         """
         for provider in self.filtered(lambda p: p.code == const.PROVIDER_CODE):
             url = (provider.akurateco_checkout_url or '').strip()
-            try:
-                host = urlsplit(url).hostname
-            except ValueError:  # e.g. an unclosed IPv6 bracket
-                host = None
-            if url and (not url.lower().startswith('https://') or not host):
+            if url and not akurateco_utils.is_https_url(url):
                 raise ValidationError(_(
                     "%s: The Checkout URL must start with https://.", provider.name
                 ))
@@ -233,6 +229,7 @@ class PaymentProvider(models.Model):
         :param dict payload: The request payload.
         :return: The JSON-formatted content of the response.
         :rtype: dict
+        :raise OrderNotFoundError: If the platform has no payment of the requested order.
         :raise ValidationError: If no Checkout URL is set, the platform cannot be reached, refuses
                                 the request or answers something other than a JSON object.
         """
@@ -244,7 +241,10 @@ class PaymentProvider(models.Model):
             raise ValidationError(_("Could not establish the connection to the API."))
         url = checkout_url + endpoint
         try:
-            response = requests.post(url, json=payload, timeout=const.API_TIMEOUT)
+            # A redirect could lead to another host or to http://, where a status can be forged.
+            response = requests.post(
+                url, json=payload, timeout=const.API_TIMEOUT, allow_redirects=False
+            )
         except requests.exceptions.RequestException:
             _logger.exception("Unable to reach endpoint at %s", url)
             raise ValidationError(_("Could not establish the connection to the API."))
@@ -252,12 +252,18 @@ class PaymentProvider(models.Model):
             response_data = response.json()
         except ValueError:
             response_data = None
-        if not response.ok:
+        if not 200 <= response.status_code < 300:  # response.ok accepts redirects
             _logger.warning(
                 "The API refused the request at %s with the status %s:\n%s",
                 url, response.status_code, pprint.pformat(response_data),
             )
-            raise ValidationError(
+            error_class = ValidationError
+            if (
+                isinstance(response_data, dict)
+                and response_data.get('error_code') == const.ORDER_NOT_FOUND_ERROR_CODE
+            ):
+                error_class = akurateco_utils.OrderNotFoundError
+            raise error_class(
                 akurateco_utils.format_api_error(response_data)
                 or _("The API answered with the HTTP status %s.", response.status_code)
             )

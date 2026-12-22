@@ -49,7 +49,11 @@ class AkuratecoController(http.Controller):
             return ''
 
         self._verify_notification_hash(data, tx_sudo)
-        if not tx_sudo._akurateco_sync_from_provider():
+        try:
+            status_obtained = tx_sudo._akurateco_sync_from_provider()
+        except akurateco_utils.OrderNotFoundError:
+            status_obtained = False
+        if not status_obtained:
             raise ServiceUnavailable()
         return ''
 
@@ -57,29 +61,35 @@ class AkuratecoController(http.Controller):
     def akurateco_return(self, ref=None, outcome=None, access_token=None, **data):
         """ Process the customer's return from the hosted checkout.
 
-        A customer who left the checkout without paying goes back to the transaction's landing route
+        A customer who left the checkout without paying, or whose order has no payment on the
+        platform, goes back to the transaction's landing route
         (for an invoice, its portal page, where Pay Now is still offered); any other return goes to
         Odoo's payment status page.
 
         :param str ref: The transaction reference.
         :param str outcome: 'success' or 'cancel', set by the URL the platform used.
-        :param str access_token: The token that signs the reference and the amount.
+        :param str access_token: The token that signs the reference, the amount and the outcome.
         :return: A redirect to the invoice (cancelled checkout) or to the payment status page.
         """
         tx_sudo = request.env['payment.transaction'].sudo()
-        if ref:
+        if akurateco_utils.is_valid_reference(ref):
             tx_sudo = tx_sudo.search([
                 ('provider_code', '=', const.PROVIDER_CODE), ('reference', '=', ref),
             ], limit=1)
         # A non-ASCII token is invalid; consteq would raise TypeError (a 500) on it.
         if tx_sudo and access_token and access_token.isascii() and payment_utils.check_access_token(
-            access_token, tx_sudo.reference, tx_sudo.amount
+            access_token, tx_sudo.reference, tx_sudo.amount, outcome
         ):
-            tx_sudo._akurateco_sync_from_provider()
+            may_be_paid = outcome == 'success'
+            try:
+                tx_sudo._akurateco_sync_from_provider()
+            except akurateco_utils.OrderNotFoundError:
+                # The payer can read the success URL on the checkout before paying.
+                may_be_paid = False
             if tx_sudo.state == 'draft':
-                if outcome == 'success':
+                if may_be_paid:
                     tx_sudo._set_pending()
-                elif outcome == 'cancel' and tx_sudo.landing_route:
+                elif tx_sudo.landing_route:
                     return request.redirect(tx_sudo.landing_route)
         return request.redirect('/payment/status')
 

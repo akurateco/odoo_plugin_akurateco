@@ -16,6 +16,8 @@ DEFAULT_PAYMENT_METHOD_CODES = {
 
 SESSION_ENDPOINT = '/api/v1/session'
 STATUS_ENDPOINT = '/api/v1/payment/status'
+# The platform's `error_code` of a status request for an order that has no payment.
+ORDER_NOT_FOUND_ERROR_CODE = 101000
 API_TIMEOUT = 10  # seconds, for the session and the status requests
 
 # Platform payment statuses of the status API mapped to Odoo transaction states; any other status
