@@ -43,7 +43,9 @@
                     provider's name ("Secured by" on the payment form, receipts, error messages):
                     if you rename it, set the name in every language of your portal.
                     <a href="https://akurateco.com/privacy-statement" target="_blank">Akurateco
-                    privacy statement</a>
+                    privacy statement</a> |
+                    <a href="/payment_akurateco/static/description/index.html#data-protection-notice"
+                       target="_blank">Data Protection Notice</a>
                 </div>
                 <!-- D60: the merchant's consent; the label waits for Akurateco's legal text. -->
                 <div name="akurateco_consent" class="d-flex gap-2 mb-3"
